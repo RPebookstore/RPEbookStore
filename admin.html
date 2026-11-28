@@ -789,9 +789,48 @@ textarea{
         id="loginMessage"
         class="message"
     ></div>
+<button
+    type="button"
+    onclick="forgotPassword()"
+    style="background:none;border:0;color:#2563eb;
+    cursor:pointer;margin-top:15px;font-weight:bold;"
+>
+    Forgot Password? पासवर्ड भूल गए?
+</button>
+</div>
+<div id="resetPasswordBox" class="login-box hidden">
+
+    <h2>🔐 नया Password बनाएँ</h2>
+
+    <p>अपना नया Admin Password दर्ज करें।</p>
+
+    <label>New Password</label>
+    <input
+        type="password"
+        id="newAdminPassword"
+        placeholder="नया Password"
+        minlength="8"
+    >
+
+    <label>Confirm Password</label>
+    <input
+        type="password"
+        id="confirmAdminPassword"
+        placeholder="Password दोबारा लिखें"
+        minlength="8"
+    >
+
+    <button
+        type="button"
+        class="primary"
+        onclick="updateAdminPassword()"
+    >
+        Update Password
+    </button>
+
+    <div id="resetPasswordMessage" class="message"></div>
 
 </div>
-
 
 <!-- =====================================================
      ADMIN PANEL
@@ -1491,7 +1530,115 @@ supabase.createClient(
     SUPABASE_URL,
     SUPABASE_KEY
 );
+/* =========================================
+   FORGOT PASSWORD
+========================================= */
 
+async function forgotPassword() {
+
+    const email = document
+        .getElementById("email")
+        .value.trim();
+
+    const msg = document.getElementById("loginMessage");
+
+    if (!email) {
+        msg.textContent = "पहले अपना Admin Email लिखें।";
+        return;
+    }
+
+    msg.textContent = "Password Reset Email भेजा जा रहा है...";
+
+    const { error } = await supabaseClient.auth
+        .resetPasswordForEmail(email, {
+            redirectTo:
+            "https://rpebookstore.github.io/RPEbookStore/admin.html"
+        });
+
+    if (error) {
+        msg.textContent = "Error: " + error.message;
+        return;
+    }
+
+    msg.textContent =
+        "✅ Reset Email भेज दिया गया है। अपना Inbox चेक करें।";
+}
+
+
+/* =========================================
+   PASSWORD RECOVERY LINK DETECT
+========================================= */
+
+supabaseClient.auth.onAuthStateChange((event, session) => {
+
+    if (event === "PASSWORD_RECOVERY") {
+
+        document.getElementById("loginBox")
+            .classList.add("hidden");
+
+        document.getElementById("adminPanel")
+            .classList.add("hidden");
+
+        document.getElementById("resetPasswordBox")
+            .classList.remove("hidden");
+    }
+
+});
+
+
+/* =========================================
+   UPDATE ADMIN PASSWORD
+========================================= */
+
+async function updateAdminPassword() {
+
+    const password = document
+        .getElementById("newAdminPassword")
+        .value;
+
+    const confirmPassword = document
+        .getElementById("confirmAdminPassword")
+        .value;
+
+    const msg = document
+        .getElementById("resetPasswordMessage");
+
+    if (password.length < 8) {
+        msg.textContent =
+            "Password कम से कम 8 अक्षरों का होना चाहिए।";
+        return;
+    }
+
+    if (password !== confirmPassword) {
+        msg.textContent =
+            "दोनों Password एक जैसे नहीं हैं।";
+        return;
+    }
+
+    msg.textContent = "Password Update हो रहा है...";
+
+    const { error } = await supabaseClient.auth.updateUser({
+        password: password
+    });
+
+    if (error) {
+        msg.textContent = "Error: " + error.message;
+        return;
+    }
+
+    msg.textContent =
+        "✅ Password सफलतापूर्वक बदल गया। अब नए Password से Login करें।";
+
+    await supabaseClient.auth.signOut();
+
+    document.getElementById("resetPasswordBox")
+        .classList.add("hidden");
+
+    document.getElementById("loginBox")
+        .classList.remove("hidden");
+
+    document.getElementById("password").value = "";
+}
 
 /* =====================================================
    LOGIN
